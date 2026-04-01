@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CinéQuiz – Le Quiz Cinéma & Séries</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #1a1a26;
+    --gold: #f5c842;
+    --red: #e5383b;
+    --green: #4ade80;
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --border: #2a2a3a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  /* Film strip decoration */
+  .filmstrip {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 6px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0px, var(--gold) 20px, transparent 20px, transparent 30px);
+    z-index: 100;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    padding: 40px 20px 20px;
+    position: relative;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(48px, 10vw, 80px);
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--gold) 0%, #fff 50%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .logo span { color: var(--red); -webkit-text-fill-color: var(--red); }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* ===== NAV TABS ===== */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+  }
+
+  .tab {
+    padding: 10px 24px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .tab.active, .tab:hover {
+    background: var(--gold);
+    color: #000;
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* ===== MAIN CONTAINER ===== */
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 16px 80px;
+  }
+
+  /* ===== PANELS ===== */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeUp 0.3s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== DAILY CHALLENGE ===== */
+  .daily-header {
+    background: linear-gradient(135deg, #1a1a26, #1e1a2e);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .daily-icon {
+    font-size: 40px;
+    flex-shrink: 0;
+  }
+
+  .daily-info h2 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+
+  .daily-info p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+  }
+
+  .streak-badge {
+    margin-left: auto;
+    background: linear-gradient(135deg, #f5c842, #e07b00);
+    color: #000;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ===== QUIZ CARD ===== */
+  .quiz-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .quiz-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--red));
+  }
+
+  .question-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .question-num {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .timer {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    transition: color 0.3s;
+  }
+  .timer.urgent { color: var(--red); animation: pulse 0.5s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .question-text {
+    font-size: clamp(17px, 3vw, 21px);
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 24px;
+    min-height: 60px;
+  }
+
+  /* Loading shimmer */
+  .shimmer {
+    background: linear-gradient(90deg, var(--border) 25%, #2e2e42 50%, var(--border) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+    height: 20px;
+    margin-bottom: 10px;
+  }
+  .shimmer.long { width: 100%; }
+  .shimmer.short { width: 60%; }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ===== ANSWERS ===== */
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .answer-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.4;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .answer-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: #1e1e2e;
+    transform: translateY(-1px);
+  }
+
+  .answer-btn.correct {
+    background: #0f2d1a;
+    border-color: var(--green);
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  .answer-btn.wrong {
+    background: #2d0f0f;
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .answer-btn:disabled { cursor: default; }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-wrap {
+    background: var(--border);
+    border-radius: 999px;
+    height: 6px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--red));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+
+  /* ===== SCORE ===== */
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+
+  .score-label { color: var(--muted); font-size: 13px; }
+  .score-val {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 24px;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+
+  /* ===== LEVEL BADGE ===== */
+  .level-section {
+    background: linear-gradient(135deg, #1e1a2e, #1a1e2e);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .level-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .level-name {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 32px;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+
+  .xp-bar-wrap {
+    background: var(--border);
+    border-radius: 999px;
+    height: 10px;
+    margin: 10px 0 6px;
+    overflow: hidden;
+  }
+
+  .xp-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #f5c842, #ff6b35);
+    border-radius: 999px;
+    transition: width 0.6s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .xp-label { color: var(--muted); font-size: 12px; }
+
+  /* ===== RESULT SCREEN ===== */
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 28px;
+    text-align: center;
+  }
+
+  .result-emoji { font-size: 60px; margin-bottom: 16px; }
+
+  .result-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 40px;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+
+  .result-score {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 72px;
+    color: var(--gold);
+    line-height: 1;
+    margin: 16px 0;
+  }
+
+  .result-sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #000;
+  }
+  .btn-gold:hover { background: #ffd700; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,200,66,0.3); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+  .btn-block { width: 100%; justify-content: center; }
+  .btn + .btn { margin-top: 10px; }
+
+  /* ===== INFINITE MODE ===== */
+  .mode-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .mode-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .mode-card:hover, .mode-card.selected {
+    border-color: var(--gold);
+    background: #1e1e2e;
+  }
+
+  .mode-card .icon { font-size: 28px; margin-bottom: 8px; }
+  .mode-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .mode-card p { font-size: 12px; color: var(--muted); }
+
+  /* ===== AD PLACEHOLDER ===== */
+  .ad-slot {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 16px 0;
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    z-index: 500;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== EXPLANATION BOX ===== */
+  .explanation {
+    background: #111820;
+    border-left: 3px solid var(--gold);
+    border-radius: 0 12px 12px 0;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #aaa;
+    margin-top: 16px;
+    line-height: 1.6;
+    display: none;
+  }
+  .explanation.show { display: block; animation: fadeUp 0.3s ease; }
+
+  /* ===== LOADING SPINNER ===== */
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-box {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* ===== STATS ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 10px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 30px;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  @media (max-width: 480px) {
+    .answers { grid-template-columns: 1fr; }
+    .mode-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="filmstrip"></div>
+
+<header>
+  <div class="logo">Ciné<span>Quiz</span></div>
+  <div class="tagline">Le quiz cinéma & séries propulsé par l'IA</div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('daily')">🎬 Défi du Jour</button>
+  <button class="tab" onclick="switchTab('infinite')">♾️ Mode Infini</button>
+  <button class="tab" onclick="switchTab('stats')">📊 Stats</button>
+</div>
+
+<div class="container">
+
+  <!-- ===== DAILY TAB ===== -->
+  <div class="panel active" id="panel-daily">
+    <div class="daily-header">
+      <div class="daily-icon">🎬</div>
+      <div class="daily-info">
+        <h2>Défi du Jour</h2>
+        <p id="daily-date">Chargement...</p>
+      </div>
+      <div class="streak-badge" id="streak-badge">🔥 0 jour</div>
+    </div>
+
+    <div id="daily-content"></div>
+
+    <div class="ad-slot">📢 Espace publicitaire — Google AdSense</div>
+  </div>
+
+  <!-- ===== INFINITE TAB ===== -->
+  <div class="panel" id="panel-infinite">
+    <div class="level-section">
+      <div class="level-title">NIVEAU ACTUEL</div>
+      <div class="level-name" id="level-name">🎭 Cinéphile Débutant</div>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xp-bar" style="width:0%"></div></div>
+      <div class="xp-label" id="xp-label">0 / 100 XP</div>
+    </div>
+
+    <div id="infinite-content"></div>
+
+    <div class="ad-slot">📢 Espace publicitaire — Google AdSense</div>
+  </div>
+
+  <!-- ===== STATS TAB ===== -->
+  <div class="panel" id="panel-stats">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="stat-total">0</div><div class="stat-label">Parties</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-streak">0</div><div class="stat-label">Streak</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-best">0%</div><div class="stat-label">Meilleur</div></div>
+    </div>
+    <div class="score-row">
+      <span class="score-label">XP Total</span>
+      <span class="score-val" id="stat-xp">0</span>
+    </div>
+    <div class="score-row">
+      <span class="score-label">Niveau</span>
+      <span class="score-val" id="stat-level">1</span>
+    </div>
+    <div class="score-row">
+      <span class="score-label">Bonnes réponses (infini)</span>
+      <span class="score-val" id="stat-correct">0</span>
+    </div>
+    <div class="ad-slot">📢 Espace publicitaire — Google AdSense</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let state = {
+  xp: parseInt(localStorage.getItem('cq_xp') || '0'),
+  streak: parseInt(localStorage.getItem('cq_streak') || '0'),
+  lastDaily: localStorage.getItem('cq_lastdaily') || '',
+  dailyDone: localStorage.getItem('cq_dailydone') === 'true',
+  dailyScore: parseInt(localStorage.getItem('cq_dailyscore') || '0'),
+  totalGames: parseInt(localStorage.getItem('cq_totalgames') || '0'),
+  bestScore: parseInt(localStorage.getItem('cq_best') || '0'),
+  totalCorrect: parseInt(localStorage.getItem('cq_correct') || '0'),
+};
+
+const LEVELS = [
+  { name: '🎭 Cinéphile Débutant', xp: 0 },
+  { name: '🎞️ Spectateur Régulier', xp: 100 },
+  { name: '🎬 Critique Amateur', xp: 300 },
+  { name: '🏆 Cinéphile Confirmé', xp: 600 },
+  { name: '⭐ Expert Cinéma', xp: 1000 },
+  { name: '🎖️ Maître du 7ème Art', xp: 1500 },
+  { name: '👑 Légende du Cinéma', xp: 2200 },
+];
+
+function getLevel() {
+  let lv = 0;
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (state.xp >= LEVELS[i].xp) { lv = i; break; }
+  }
+  return lv;
+}
+
+function getLevelProgress() {
+  const lv = getLevel();
+  const cur = LEVELS[lv].xp;
+  const next = lv < LEVELS.length - 1 ? LEVELS[lv + 1].xp : cur + 500;
+  const pct = Math.min(100, Math.round(((state.xp - cur) / (next - cur)) * 100));
+  return { pct, cur: state.xp - cur, total: next - cur };
+}
+
+function saveState() {
+  localStorage.setItem('cq_xp', state.xp);
+  localStorage.setItem('cq_streak', state.streak);
+  localStorage.setItem('cq_lastdaily', state.lastDaily);
+  localStorage.setItem('cq_dailydone', state.dailyDone);
+  localStorage.setItem('cq_dailyscore', state.dailyScore);
+  localStorage.setItem('cq_totalgames', state.totalGames);
+  localStorage.setItem('cq_best', state.bestScore);
+  localStorage.setItem('cq_correct', state.totalCorrect);
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  event.target.classList.add('active');
+  if (tab === 'stats') updateStats();
+  if (tab === 'infinite') renderInfiniteHome();
+}
+
+// ===== DATE =====
+function getTodayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== AI CALL =====
+async function fetchQuestion(mode = 'daily', difficulty = 'moyen') {
+  const prompts = {
+    daily: `Tu es un expert en cinéma et séries. Génère exactement 1 question de quiz sur le cinéma ou les séries en français.
+Format JSON strict (rien d'autre) :
+{
+  "question": "...",
+  "answers": ["A) ...", "B) ...", "C) ...", "D) ..."],
+  "correct": 0,
+  "explanation": "Explication courte et intéressante en 1-2 phrases."
+}
+- L'index "correct" est 0, 1, 2 ou 3.
+- Questions variées : acteurs, réalisateurs, récompenses, dates, personnages, citations, anecdotes.
+- Difficulté : ${difficulty}
+- NE GÉNÈRE QUE LE JSON, pas de texte autour.`,
+
+    infinite: `Tu es un expert en cinéma et séries. Génère exactement 5 questions de quiz en français, difficulté ${difficulty}.
+Format JSON strict (tableau, rien d'autre) :
+[
+  {"question":"...","answers":["A) ...","B) ...","C) ...","D) ..."],"correct":0,"explanation":"..."},
+  ...
+]
+NE GÉNÈRE QUE LE JSON.`
+  };
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompts[mode] }]
+    })
+  });
+
+  const data = await response.json();
+  const raw = data.content.map(i => i.text || '').join('');
+  const clean = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ===== TIMER =====
+let timerInterval = null;
+let timeLeft = 0;
+
+function startTimer(seconds, onTick, onEnd) {
+  clearInterval(timerInterval);
+  timeLeft = seconds;
+  onTick(timeLeft);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    onTick(timeLeft);
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      onEnd();
+    }
+  }, 1000);
+}
+
+function stopTimer() { clearInterval(timerInterval); }
+
+// ===== DAILY MODE =====
+let dailyQuestions = [];
+let dailyCurrent = 0;
+let dailyScore = 0;
+
+async function initDaily() {
+  const today = getTodayStr();
+  document.getElementById('daily-date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('streak-badge').textContent = `🔥 ${state.streak} jour${state.streak > 1 ? 's' : ''}`;
+
+  // Check if today's daily already done
+  if (state.dailyDone && state.lastDaily === today) {
+    renderDailyAlreadyDone();
+    return;
+  }
+
+  renderDailyLoading();
+  try {
+    const questions = [];
+    for (let i = 0; i < 5; i++) {
+      const q = await fetchQuestion('daily', 'moyen');
+      questions.push(q);
+    }
+    dailyQuestions = questions;
+    dailyCurrent = 0;
+    dailyScore = 0;
+    renderDailyQuestion();
+  } catch(e) {
+    document.getElementById('daily-content').innerHTML = `<div class="quiz-card"><p style="color:var(--muted);text-align:center;padding:20px">❌ Erreur de connexion. Vérifie ta connexion internet.</p><button class="btn btn-gold btn-block" style="margin-top:16px" onclick="initDaily()">Réessayer</button></div>`;
+  }
+}
+
+function renderDailyLoading() {
+  document.getElementById('daily-content').innerHTML = `
+    <div class="quiz-card">
+      <div class="loading-box">
+        <div class="spinner"></div>
+        <p>L'IA génère ton défi du jour...</p>
+      </div>
+    </div>`;
+}
+
+function renderDailyAlreadyDone() {
+  const pct = Math.round((state.dailyScore / 5) * 100);
+  document.getElementById('daily-content').innerHTML = `
+    <div class="result-card">
+      <div class="result-emoji">${pct >= 80 ? '🏆' : pct >= 60 ? '🎬' : '🎭'}</div>
+      <div class="result-title">Défi terminé !</div>
+      <div class="result-score">${state.dailyScore}/5</div>
+      <p class="result-sub">Reviens demain pour un nouveau défi 🎬</p>
+      <button class="btn btn-outline btn-block" onclick="switchTabDirect('infinite')">♾️ Jouer en Mode Infini</button>
+    </div>`;
+}
+
+function renderDailyQuestion() {
+  if (dailyCurrent >= dailyQuestions.length) {
+    finishDaily();
+    return;
+  }
+  const q = dailyQuestions[dailyCurrent];
+  document.getElementById('daily-content').innerHTML = `
+    <div class="progress-wrap"><div class="progress-bar" id="daily-progress" style="width:${(dailyCurrent/5)*100}%"></div></div>
+    <div class="quiz-card">
+      <div class="question-meta">
+        <span class="question-num">Question ${dailyCurrent + 1} / 5</span>
+        <span class="timer" id="daily-timer">30</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="answers" id="daily-answers">
+        ${q.answers.map((a, i) => `<button class="answer-btn" onclick="answerDaily(${i})">${a}</button>`).join('')}
+      </div>
+      <div class="explanation" id="daily-explanation">💡 ${q.explanation}</div>
+    </div>`;
+
+  startTimer(30, (t) => {
+    const el = document.getElementById('daily-timer');
+    if (!el) return;
+    el.textContent = t;
+    el.className = 'timer' + (t <= 5 ? ' urgent' : '');
+  }, () => {
+    answerDaily(-1); // Time up
+  });
+}
+
+function answerDaily(idx) {
+  stopTimer();
+  const q = dailyQuestions[dailyCurrent];
+  const btns = document.querySelectorAll('#daily-answers .answer-btn');
+  btns.forEach(b => b.disabled = true);
+  if (idx !== -1) btns[idx].classList.add(idx === q.correct ? 'correct' : 'wrong');
+  btns[q.correct].classList.add('correct');
+  const expl = document.getElementById('daily-explanation');
+  if (expl) expl.classList.add('show');
+  if (idx === q.correct) { dailyScore++; showToast('✅ Bonne réponse !'); }
+  else if (idx === -1) showToast('⏱️ Temps écoulé !');
+  else showToast('❌ Mauvaise réponse');
+  setTimeout(() => { dailyCurrent++; renderDailyQuestion(); }, 1800);
+}
+
+function finishDaily() {
+  const today = getTodayStr();
+  const pct = Math.round((dailyScore / 5) * 100);
+  const xpGain = dailyScore * 15 + (pct === 100 ? 50 : 0);
+  state.xp += xpGain;
+  state.dailyScore = dailyScore;
+  state.dailyDone = true;
+  state.lastDaily = today;
+  state.totalGames++;
+  state.totalCorrect += dailyScore;
+  if (pct > state.bestScore) state.bestScore = pct;
+
+  // Streak
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  const yStr = yesterday.toISOString().split('T')[0];
+  if (state.lastDaily === yStr || state.lastDaily === today) state.streak++;
+  else if (state.lastDaily !== today) state.streak = 1;
+
+  saveState();
+  updateLevelUI();
+
+  document.getElementById('daily-content').innerHTML = `
+    <div class="result-card">
+      <div class="result-emoji">${pct >= 80 ? '🏆' : pct >= 60 ? '🎬' : '🎭'}</div>
+      <div class="result-title">${pct >= 80 ? 'Excellent !' : pct >= 60 ? 'Bien joué !' : 'Continue !'}</div>
+      <div class="result-score">${dailyScore}/5</div>
+      <p class="result-sub">+${xpGain} XP gagnés · Streak : ${state.streak} jour${state.streak > 1 ? 's' : ''} 🔥</p>
+      <button class="btn btn-gold btn-block" onclick="switchTabDirect('infinite')">♾️ Continuer en Mode Infini</button>
+      <button class="btn btn-outline btn-block" onclick="initDaily()">🔄 Recommencer (nouvelles questions)</button>
+    </div>`;
+  document.getElementById('streak-badge').textContent = `🔥 ${state.streak} jour${state.streak > 1 ? 's' : ''}`;
+}
+
+// ===== INFINITE MODE =====
+let infQuestions = [];
+let infCurrent = 0;
+let infScore = 0;
+let infDifficulty = 'moyen';
+let infTotal = 0;
+
+function renderInfiniteHome() {
+  updateLevelUI();
+  document.getElementById('infinite-content').innerHTML = `
+    <div class="mode-cards">
+      <div class="mode-card ${infDifficulty==='facile'?'selected':''}" onclick="selectDiff('facile',this)">
+        <div class="icon">🟢</div>
+        <h3>Facile</h3>
+        <p>Films cultes, grands classiques</p>
+      </div>
+      <div class="mode-card ${infDifficulty==='moyen'?'selected':''}" onclick="selectDiff('moyen',this)">
+        <div class="icon">🟡</div>
+        <h3>Moyen</h3>
+        <p>Cinéphile confirmé</p>
+      </div>
+      <div class="mode-card ${infDifficulty==='difficile'?'selected':''}" onclick="selectDiff('difficile',this)">
+        <div class="icon">🔴</div>
+        <h3>Difficile</h3>
+        <p>Expert du 7ème art</p>
+      </div>
+      <div class="mode-card ${infDifficulty==='expert'?'selected':''}" onclick="selectDiff('expert',this)">
+        <div class="icon">💀</div>
+        <h3>Expert</h3>
+        <p>Vraiment difficile</p>
+      </div>
+    </div>
+    <button class="btn btn-gold btn-block" onclick="startInfinite()">🎬 Lancer le Quiz</button>`;
+}
+
+function selectDiff(d, el) {
+  infDifficulty = d;
+  document.querySelectorAll('#infinite-content .mode-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+async function startInfinite() {
+  infCurrent = 0;
+  infScore = 0;
+  infTotal = 0;
+  document.getElementById('infinite-content').innerHTML = `
+    <div class="quiz-card"><div class="loading-box"><div class="spinner"></div><p>L'IA prépare tes questions...</p></div></div>`;
+  try {
+    infQuestions = await fetchQuestion('infinite', infDifficulty);
+    renderInfiniteQuestion();
+  } catch(e) {
+    document.getElementById('infinite-content').innerHTML = `<div class="quiz-card"><p style="color:var(--muted);text-align:center;padding:20px">❌ Erreur. Réessaie !</p><button class="btn btn-gold btn-block" style="margin-top:16px" onclick="startInfinite()">Réessayer</button></div>`;
+  }
+}
+
+function renderInfiniteQuestion() {
+  if (infCurrent >= infQuestions.length) {
+    // Load more
+    startInfinite();
+    return;
+  }
+  const q = infQuestions[infCurrent];
+  document.getElementById('infinite-content').innerHTML = `
+    <div class="score-row">
+      <span class="score-label">Score session</span>
+      <span class="score-val">${infScore}/${infTotal}</span>
+    </div>
+    <div class="quiz-card">
+      <div class="question-meta">
+        <span class="question-num">Difficulté : ${infDifficulty.toUpperCase()}</span>
+        <span class="timer" id="inf-timer">20</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="answers" id="inf-answers">
+        ${q.answers.map((a, i) => `<button class="answer-btn" onclick="answerInfinite(${i})">${a}</button>`).join('')}
+      </div>
+      <div class="explanation" id="inf-explanation">💡 ${q.explanation}</div>
+    </div>
+    <button class="btn btn-outline btn-block" onclick="renderInfiniteHome()" style="margin-top:8px">⬅️ Changer de mode</button>`;
+
+  startTimer(20, (t) => {
+    const el = document.getElementById('inf-timer');
+    if (!el) return;
+    el.textContent = t;
+    el.className = 'timer' + (t <= 5 ? ' urgent' : '');
+  }, () => answerInfinite(-1));
+}
+
+function answerInfinite(idx) {
+  stopTimer();
+  const q = infQuestions[infCurrent];
+  const btns = document.querySelectorAll('#inf-answers .answer-btn');
+  btns.forEach(b => b.disabled = true);
+  infTotal++;
+
+  if (idx !== -1) btns[idx].classList.add(idx === q.correct ? 'correct' : 'wrong');
+  btns[q.correct].classList.add('correct');
+  document.getElementById('inf-explanation').classList.add('show');
+
+  let xpGain = 0;
+  if (idx === q.correct) {
+    infScore++;
+    state.totalCorrect++;
+    xpGain = infDifficulty === 'facile' ? 5 : infDifficulty === 'moyen' ? 10 : infDifficulty === 'difficile' ? 20 : 30;
+    state.xp += xpGain;
+    showToast(`✅ +${xpGain} XP`);
+  } else if (idx === -1) {
+    showToast('⏱️ Temps écoulé !');
+  } else {
+    showToast('❌ Mauvaise réponse');
+  }
+
+  state.totalGames++;
+  if (Math.round((infScore / infTotal) * 100) > state.bestScore) state.bestScore = Math.round((infScore / infTotal) * 100);
+  saveState();
+  updateLevelUI();
+
+  infCurrent++;
+  setTimeout(() => renderInfiniteQuestion(), 2000);
+}
+
+// ===== LEVEL UI =====
+function updateLevelUI() {
+  const lv = getLevel();
+  const prog = getLevelProgress();
+  const lvEl = document.getElementById('level-name');
+  const xpEl = document.getElementById('xp-bar');
+  const xpLbl = document.getElementById('xp-label');
+  if (lvEl) lvEl.textContent = LEVELS[lv].name;
+  if (xpEl) xpEl.style.width = prog.pct + '%';
+  if (xpLbl) xpLbl.textContent = `${prog.cur} / ${prog.total} XP`;
+}
+
+// ===== STATS =====
+function updateStats() {
+  document.getElementById('stat-total').textContent = state.totalGames;
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('stat-best').textContent = state.bestScore + '%';
+  document.getElementById('stat-xp').textContent = state.xp;
+  document.getElementById('stat-level').textContent = getLevel() + 1;
+  document.getElementById('stat-correct').textContent = state.totalCorrect;
+}
+
+function switchTabDirect(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.querySelectorAll('.tab')[tab === 'daily' ? 0 : tab === 'infinite' ? 1 : 2].classList.add('active');
+  if (tab === 'infinite') renderInfiniteHome();
+}
+
+// ===== INIT =====
+initDaily();
+updateLevelUI();
+</script>
+</body>
+</html>
